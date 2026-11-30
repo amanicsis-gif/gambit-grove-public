@@ -64,4 +64,14 @@ describe("chess engine", () => {
       clock.mockRestore();
     }
   });
+
+  it("forbids castling through an attacked square but allows the other side", () => {
+    // The black rook on f3 attacks f1, the square the king crosses when castling kingside.
+    // Queenside is unaffected: d1 and c1 are not attacked.
+    const fen = "4k3/8/8/8/8/5r2/8/R3K2R w KQ - 0 1";
+    const moves = new Chess(fen).moves();
+    expect(moves).not.toContain("O-O");
+    expect(moves).toContain("O-O-O");
+    expect(() => new Chess(fen).move("O-O")).toThrow();
+  });
 });
