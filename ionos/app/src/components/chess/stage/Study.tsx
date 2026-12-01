@@ -331,15 +331,15 @@ function Sconces({ wall, reduced }: { wall: number; reduced: boolean }) {
 }
 
 /** The wooden table the board sits on, with a leather mat. */
-export function Table() {
+export function Table({ heirloom = false }: { heirloom?: boolean }) {
   const mats = useMemo(
     () => ({
-      top: new THREE.MeshStandardMaterial({ color: "#46291a", roughness: 0.42, metalness: 0.1 }),
-      edge: new THREE.MeshStandardMaterial({ color: "#2e1a10", roughness: 0.5 }),
+      top: new THREE.MeshStandardMaterial({ color: heirloom ? "#58351f" : "#46291a", roughness: heirloom ? 0.36 : 0.42, metalness: 0.08 }),
+      edge: new THREE.MeshStandardMaterial({ color: heirloom ? "#352014" : "#2e1a10", roughness: 0.5 }),
       mat: new THREE.MeshStandardMaterial({ color: "#231512", roughness: 0.85 }),
-      brass: new THREE.MeshStandardMaterial({ color: "#d9a441", metalness: 0.75, roughness: 0.3 }),
+      brass: new THREE.MeshStandardMaterial({ color: heirloom ? "#bd9558" : "#d9a441", metalness: 0.7, roughness: heirloom ? 0.38 : 0.3 }),
     }),
-    [],
+    [heirloom],
   );
   const legs: [number, number][] = [[-8.6, -5.8], [8.6, -5.8], [-8.6, 5.8], [8.6, 5.8]];
   return (

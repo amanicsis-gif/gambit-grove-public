@@ -290,6 +290,7 @@ function Backdrop({ kind, reduced, orientation }: { kind: string; reduced: boole
 export default function Board3D(p: BoardRenderProps) {
   const { settings } = useSettings();
   const t = THEMES[settings.theme] ?? THEMES.royal_wood;
+  const alder = p.stage?.personaId === "prof_alder";
   const style = (settings.pieceStyle3d ?? "ivory_ebony") as PieceStyle3D;
   const pieces = useMemo(() => piecesOf(p.fen), [p.fen]);
   const preset: CameraPreset = settings.camera;
@@ -363,7 +364,7 @@ export default function Board3D(p: BoardRenderProps) {
       <Canvas shadows dpr={[1, 2]} camera={{ position: camPos, fov: 48 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15, preserveDrawingBuffer: true }} onCreated={(s) => { (window as any).__gg = s; }}>
         <Backdrop kind={settings.backdrop} reduced={settings.reducedMotion} orientation={p.orientation} />
         <DirectorTick director={director} />
-        <Table />
+        <Table heirloom={alder} />
         <Candles reduced={settings.reducedMotion} />
         <ambientLight intensity={0.5} />
         <hemisphereLight args={["#fff6e5", "#1b2233", 0.7]} />
@@ -374,12 +375,33 @@ export default function Board3D(p: BoardRenderProps) {
         <OrbitControls makeDefault enabled={!drag} enablePan={false} target={cam.target} minDistance={6} maxDistance={17} maxPolarAngle={Math.PI / 2.2} autoRotate={preset === "cinematic" && !settings.reducedMotion} autoRotateSpeed={0.4} />
         <mesh position={[0, -0.2, 0]} receiveShadow>
           <boxGeometry args={[9.5, 0.4, 9.5]} />
-          <meshStandardMaterial color={t.frame} metalness={0.25} roughness={0.55} />
+          <meshStandardMaterial color={alder ? "#59351f" : t.frame} metalness={alder ? 0.08 : 0.25} roughness={alder ? 0.38 : 0.55} />
         </mesh>
         <mesh position={[0, 0.002, 0]}>
           <boxGeometry args={[8.16, 0.01, 8.16]} />
           <meshStandardMaterial color={t.accent} emissive={t.accent} emissiveIntensity={0.25} />
         </mesh>
+        {alder && (
+          <group>
+            {/* Fine brass pinstripe lives just beyond the square edges, never on a playable square. */}
+            <mesh position={[0, 0.056, -4.105]}>
+              <boxGeometry args={[8.28, 0.012, 0.022]} />
+              <meshStandardMaterial color="#b68a4b" metalness={0.58} roughness={0.42} />
+            </mesh>
+            <mesh position={[0, 0.056, 4.105]}>
+              <boxGeometry args={[8.28, 0.012, 0.022]} />
+              <meshStandardMaterial color="#b68a4b" metalness={0.58} roughness={0.42} />
+            </mesh>
+            <mesh position={[-4.105, 0.056, 0]}>
+              <boxGeometry args={[0.022, 0.012, 8.28]} />
+              <meshStandardMaterial color="#b68a4b" metalness={0.58} roughness={0.42} />
+            </mesh>
+            <mesh position={[4.105, 0.056, 0]}>
+              <boxGeometry args={[0.022, 0.012, 8.28]} />
+              <meshStandardMaterial color="#b68a4b" metalness={0.58} roughness={0.42} />
+            </mesh>
+          </group>
+        )}
         {settings.showCoords && <Coords orientation={p.orientation} />}
         {[...Array(64)].map((_, i) => {
           const f = i % 8, r = Math.floor(i / 8);

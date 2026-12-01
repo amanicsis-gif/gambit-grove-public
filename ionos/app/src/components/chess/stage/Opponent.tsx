@@ -167,16 +167,16 @@ export default function Opponent(props: OpponentProps) {
     const goals = s.goals;
     for (const sx of [1, -1]) {
       if (calm) {
-        // forearms settled near the board's edge: one hand resting open, the other loosely curled
-        if (sx > 0) setG(goals[idx(sx)], [2.25, -0.28, -4.62], [-0.2, -0.04, 1], [0, -1, 0.05], [0.2, 0.24, 0.3, 0.36, 0.2], 0.5);
-        else setG(goals[idx(sx)], [-2.0, -0.28, -4.55], [0.3, -0.04, 1], [0.05, -1, 0], [0.4, 0.46, 0.52, 0.56, 0.3], 0.5);
+        // Alder's hands rest outside the coordinate rail, clear of every playable square.
+        setG(goals[idx(sx)], [sx * 5.15, -0.28, -5.05], [sx, 0, -0.18], [0, -1, 0], sx > 0 ? [0.2, 0.24, 0.3, 0.36, 0.2] : [0.4, 0.46, 0.52, 0.56, 0.3], 0.5);
       } else setG(goals[idx(sx)], [sx * 1.5, -0.27, -4.5], [-sx * 0.08, -0.05, 1], [0, -1, 0], CURL.relaxed, 0.5);
       s.direct[idx(sx)] = false;
     }
     const face = { smile: persona.mood ?? 0.15, brow: 0, tilt: persona.tilt ?? 0, mouth: 0, roll: 0, nod: 0, shake: 0, shrug: 0 };
     const gaze = s.gaze;
     // idle gaze: mostly the board, now and then the person playing
-    if (calm ? Math.floor(T / 6) % 4 === 3 : Math.floor(T / 4.5) % 3 === 2) gaze.copy(cam);
+    if (calm && T % 8 < 1.7) gaze.copy(cam);
+    else if (!calm && Math.floor(T / 4.5) % 3 === 2) gaze.copy(cam);
     else if (calm) gaze.set(Math.sin(T * 0.3) * 0.8, 0.2, 0.3 + Math.cos(T * 0.23) * 0.8);
     else gaze.set(Math.sin(T * 0.35) * 1.2, 0.2, 0.2 + Math.cos(T * 0.27) * 1.2);
     let talking = false;
@@ -188,11 +188,18 @@ export default function Opponent(props: OpponentProps) {
       const x = wx * flip;
       const z = wz * flip;
       const S = sh[idx(sx)];
-      tA.set(x, 0.65 + 0.16 * Math.sin(ptc * 6), z);
-      tB.copy(tA).sub(S).normalize();
-      setG(goals[idx(sx)], [tA.x, tA.y, tA.z], [tB.x, tB.y, tB.z], [-sx * 0.5, -0.85, 0], CURL.point, 1.6);
+      if (calm) {
+        // Alder indicates a square with his gaze; his silhouette stays beyond the board edge.
+        setG(goals[idx(sx)], [sx * 5.15, -0.12 + 0.05 * Math.sin(ptc * 2), -5.05], [sx, 0, -0.18], [0, -1, 0], CURL.open, 0.55);
+      } else {
+        tA.set(x, 0.65 + 0.16 * Math.sin(ptc * 6), z);
+        tB.copy(tA).sub(S).normalize();
+        setG(goals[idx(sx)], [tA.x, tA.y, tA.z], [tB.x, tB.y, tB.z], [-sx * 0.5, -0.85, 0], CURL.point, 1.6);
+      }
       gaze.set(x, 0.3, z);
     };
+    const sideGesture = (sx: number, y: number, curl: number[] = CURL.open, openness = 0.55) =>
+      setG(goals[idx(sx)], [sx * 5.15, y, -5.05], [sx, 0, -0.18], [0, -1, 0], curl, openness);
 
     if (active && calm && active.end) {
       // the game is over: a slow nod, a warm look at the player, one open hand offered across the table
@@ -200,7 +207,14 @@ export default function Opponent(props: OpponentProps) {
       const u = ss(tc / 0.9) * (1 - ss((tc - 3.4) / 1.1));
       const won = active.end === "win";
       const drew = active.end === "draw";
-      setG(gR, [-2.0 - 2.0 * u, -0.28 + 1.5 * u, -4.55 + 0.1 * u], [0.1 + 0.3 * u, 0.1 + 0.2 * u, 1], [0.05, -1 + 1.9 * u, 0.1], CURL.relaxed.map((c, i) => c + (CURL.open[i] - c) * u), 0.5);
+      setG(
+        gR,
+        [-4.6 - 0.2 * u, -0.28 + 0.95 * u, -4.75],
+        [-1 + u, 0.05 + 0.8 * u, -0.18 + 0.38 * u],
+        [0, -1 + 1.1 * u, 0.1 + 0.9 * u],
+        CURL.relaxed.map((c, i) => c + (CURL.open[i] - c) * u),
+        0.5,
+      );
       face.smile = won ? 0.62 : drew ? 0.3 : 0.42;
       face.brow = 0.15;
       face.tilt = won ? 0 : 0.18;
@@ -214,11 +228,18 @@ export default function Opponent(props: OpponentProps) {
       const fade = ss((dur - tc) / 0.35);
       switch (k) {
         case "wave": {
-          const w = Math.sin(tc * 9);
-          setG(gR, [-2.5, 4.7, -4.3], [w * 0.5, 0.9, 0.2], [0, 0.15, 1], CURL.open, 0.5);
-          face.smile = 0.95;
-          face.brow = 0.4;
-          face.nod = 0.1 * Math.sin(tc * 4);
+          if (calm) {
+            sideGesture(-1, 0.55 + 0.035 * Math.sin(tc * 2), CURL.relaxed, 0.5);
+            face.smile = 0.38;
+            face.brow = 0.08;
+            face.nod = 0.045 * Math.sin(tc * 2.2);
+          } else {
+            const w = Math.sin(tc * 9);
+            setG(gR, [-2.5, 4.7, -4.3], [w * 0.5, 0.9, 0.2], [0, 0.15, 1], CURL.open, 0.5);
+            face.smile = 0.95;
+            face.brow = 0.4;
+            face.nod = 0.1 * Math.sin(tc * 4);
+          }
           gaze.copy(cam);
           break;
         }
@@ -235,7 +256,8 @@ export default function Opponent(props: OpponentProps) {
           break;
         }
         case "warn": {
-          setG(gL, [1.1 + 0.12 * Math.sin(tc * 7), 2.9, -4.1], [0.12 * Math.sin(tc * 7), 0.95, 0.3], [0, 0.12, 1], CURL.open, 0.6);
+          if (calm) sideGesture(1, 0.55, CURL.open, 0.55);
+          else setG(gL, [1.1 + 0.12 * Math.sin(tc * 7), 2.9, -4.1], [0.12 * Math.sin(tc * 7), 0.95, 0.3], [0, 0.12, 1], CURL.open, 0.6);
           if (active.squares.length && tc > 0.9) {
             pointAt(active.squares[0], -1, tc);
           } else gaze.copy(cam);
@@ -247,7 +269,10 @@ export default function Opponent(props: OpponentProps) {
         }
         case "shrug": {
           const u = ss(tc / 0.5);
-          for (const sx of [1, -1]) setG(goals[idx(sx)], [sx * 3.0, 1.5 + 0.1 * Math.sin(tc * 2), -4.4], [sx * 0.55, 0.05, 1], [0, 1, 0.25], CURL.open, 0.5);
+          for (const sx of [1, -1]) {
+            if (calm) sideGesture(sx, 0.7 + 0.04 * Math.sin(tc * 2), CURL.open, 0.5);
+            else setG(goals[idx(sx)], [sx * 3.0, 1.5 + 0.1 * Math.sin(tc * 2), -4.4], [sx * 0.55, 0.05, 1], [0, 1, 0.25], CURL.open, 0.5);
+          }
           face.shrug = 0.55 * u * fade;
           face.roll = 0.17 * u;
           face.brow = 0.6;
@@ -256,7 +281,8 @@ export default function Opponent(props: OpponentProps) {
           break;
         }
         case "approve": {
-          setG(gR, [-1.5, 1.5 + 0.12 * Math.sin(tc * 4), -3.5], [0.15, 0.2, 1], [0, 1, 0.1], CURL.open, 0.5);
+          if (calm) sideGesture(-1, 0.65 + 0.05 * Math.sin(tc * 2.5), CURL.open, 0.5);
+          else setG(gR, [-1.5, 1.5 + 0.12 * Math.sin(tc * 4), -3.5], [0.15, 0.2, 1], [0, 1, 0.1], CURL.open, 0.5);
           face.smile = 0.9;
           face.brow = 0.3;
           face.nod = tc < 1.7 ? 0.16 * Math.sin(tc * 5.5) : 0;
@@ -265,9 +291,12 @@ export default function Opponent(props: OpponentProps) {
         }
         case "cheer": {
           const gap = 0.3 + 0.55 * (0.5 + 0.5 * Math.sin(tc * 14));
-          for (const sx of [1, -1]) setG(goals[idx(sx)], [sx * gap, 3.0, -4.3], [0, 0.7, 0.7], [-sx, 0, 0], CURL.flat, 0.6);
-          face.smile = 1;
-          face.brow = 0.5;
+          for (const sx of [1, -1]) {
+            if (calm) sideGesture(sx, 0.65 + 0.04 * Math.sin(tc * 2), CURL.relaxed, 0.5);
+            else setG(goals[idx(sx)], [sx * gap, 3.0, -4.3], [0, 0.7, 0.7], [-sx, 0, 0], CURL.flat, 0.6);
+          }
+          face.smile = calm ? 0.52 : 1;
+          face.brow = calm ? 0.16 : 0.5;
           face.mouth = 0.45;
           face.nod = -0.1;
           gaze.copy(cam);
@@ -278,10 +307,11 @@ export default function Opponent(props: OpponentProps) {
           const left = Math.floor(tc / 2.6) % 3 === 2;
           const g = left ? gL : gR;
           const sx = left ? 1 : -1;
-          setG(g, [sx * 1.8, 1.7 + 0.45 * Math.sin(tc * 3.1), -4.2 + 0.3 * Math.sin(tc * 1.7)], [-sx * 0.2, 0.4, 1], [-sx * 0.2, 0.85, 0.3], CURL.open, 0.5);
-          face.smile = 0.3 + 0.1 * Math.sin(tc * 0.7);
-          face.brow = 0.1 + 0.15 * Math.sin(tc * 2);
-          face.nod = 0.05 * Math.sin(tc * 3.1);
+          if (calm) sideGesture(sx, 0.52 + 0.06 * Math.sin(tc * 2.3), CURL.open, 0.5);
+          else setG(g, [sx * 1.8, 1.7 + 0.45 * Math.sin(tc * 3.1), -4.2 + 0.3 * Math.sin(tc * 1.7)], [-sx * 0.2, 0.4, 1], [-sx * 0.2, 0.85, 0.3], CURL.open, 0.5);
+          face.smile = calm ? 0.26 : 0.3 + 0.1 * Math.sin(tc * 0.7);
+          face.brow = calm ? 0.08 : 0.1 + 0.15 * Math.sin(tc * 2);
+          face.nod = calm ? 0.025 * Math.sin(tc * 2.2) : 0.05 * Math.sin(tc * 3.1);
           if (calm ? Math.floor(tc / 4) % 3 !== 2 : Math.floor(tc / 3) % 2 === 0) gaze.copy(cam);
         }
       }
@@ -374,8 +404,8 @@ export default function Opponent(props: OpponentProps) {
     const blink = bu >= 0 && bu < 1 ? Math.sin(Math.PI * bu) : 0;
 
     tor.rotation.set(s.lean, s.yaw * 0.25, 0);
-    const br = reduced ? 0 : Math.sin(T * 1.7);
-    tor.scale.set(1 + 0.004 * br, 1 + 0.005 * br, 1 + 0.01 * br);
+    const br = reduced ? 0 : Math.sin(T * (calm ? 0.68 : 1.7));
+    tor.scale.set(1 + 0.003 * br, 1 + 0.004 * br, 1 + (calm ? 0.006 : 0.01) * br);
     hd.rotation.set(s.pitch, s.yaw * 0.75, s.roll, "YXZ");
     faceApi.current?.apply({ ix: s.ix, iy: s.iy, blink, smile: s.smile, mouth: s.mouth, brow: s.brow, tilt: s.tilt });
 

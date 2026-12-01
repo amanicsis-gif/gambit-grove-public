@@ -62,8 +62,8 @@ export const PERSONAS: Record<string, Persona> = {
   prof_alder: {
     skin: "#dfae8e", hair: "#ece9e4", hairStyle: "elder", brow: "#eeeae3", iris: "#6a7f8a", eye: 1.02, cheeks: "#d79c8c",
     outfit: "suit", jacket: "#2b2f3a", under: "#f3efe8", trim: "#8a1f2a", collar: "#f3efe8", tie: "#8a1f2a",
-    glasses: "round", mustache: "soft", bushy: true, nose: { size: 1.3, len: 1.25 }, lid: 0.42, mood: 0.2,
-    face: { jaw: 0.88, chin: 0.03, cheek: -0.1, tall: 1.1, crown: 0.94, back: 0.9 }, bodyW: 0.94, neck: 1.05,
+    glasses: "round", mustache: "soft", bushy: true, nose: { size: 1.3, len: 1.25 }, lid: 0.36, mood: 0.2,
+    face: { jaw: 0.91, chin: 0.03, cheek: -0.02, tall: 1.06, crown: 0.96, back: 0.94 }, bodyW: 0.94, neck: 1.05,
     slope: 1, wrinkles: true, armScale: 0.9, skinRough: 0.68, wool: true, warm: true, calm: true,
   },
   barnaby: {
