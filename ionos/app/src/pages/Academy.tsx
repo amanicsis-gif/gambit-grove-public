@@ -5,10 +5,11 @@ import { BookOpen, CheckCircle2, Lock, Puzzle, Sparkles, Star, Trophy } from "lu
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CHAPTERS, HOUSES, SORTING_QUESTIONS, TOTAL_QUIZ_STARS, quizIdsOf } from "@/data/academy";
+import { CHAPTERS, HOUSES, SORTING_QUESTIONS, TOTAL_QUIZ_STARS, chapterUnlocked, quizIdsOf } from "@/data/academy";
 import { useProgress } from "@/lib/progress";
 import { useSeo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { academyItemUnlocked } from "@/lib/academyProgression";
 
 type PlacementResult = { tactical: number; positional: number; endgame: number; score: number; house: string };
 const levelOf = (score: number) => (score < 35 ? "novice" : score < 70 ? "adept" : "master");
@@ -140,8 +141,8 @@ export default function Academy() {
 
       <section className="mt-10 space-y-8">
         {CHAPTERS.map((ch) => {
-          const unlocked = true;
-          const chDone = completed.includes(ch.id);
+          const unlocked = chapterUnlocked(ch, completed);
+          const chDone = completed.includes(ch.id) || ch.items.every((item) => completed.includes(item.id));
           const n = ch.items.filter((i) => completed.includes(i.id)).length;
           return (
             <div key={ch.id} className={cn("rounded-3xl border border-white/10 bg-[#0F1420] p-6 md:p-8", !unlocked && "opacity-60")} data-testid={`chapter-${ch.number}`}>
@@ -160,6 +161,7 @@ export default function Academy() {
               <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {ch.items.map((it) => {
                   const isDone = completed.includes(it.id);
+                  const itemOpen = isDone || (unlocked && academyItemUnlocked(it.id, completed));
                   const Icon = it.kind === "lesson" ? BookOpen : Puzzle;
                   const inner = (
                     <>
@@ -176,7 +178,7 @@ export default function Academy() {
                       )}
                     </>
                   );
-                  return unlocked ? (
+                  return itemOpen ? (
                     <Link key={it.id} to={`/academy/${it.id}`} data-testid={`academy-item-${it.id}`} className="rounded-2xl border border-white/10 bg-[#151C2C] p-4 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-amber-300/40">{inner}</Link>
                   ) : (
                     <div key={it.id} className="rounded-2xl border border-white/5 bg-[#151C2C]/60 p-4" data-testid={`academy-item-${it.id}-locked`}>{inner}</div>

@@ -145,7 +145,7 @@ export const CHAPTERS: Chapter[] = [
         { text: "White's Knights came out early: from g1 to f3 and from b1 to c3. Knights belong near the center, where they reach the most squares.", arrows: [["g1", "f3"], ["b1", "c3"]] },
         { text: "The Bishop on c4 aims at f7 — Black's weakest square early in the game, because only the King defends it.", arrows: [["c4", "f7"]], squares: ["f7"] },
         { text: "Next, White will castle: the King moves from e1 to g1 and the Rook jumps to f1. That keeps the King safe and brings the Rook into play.", arrows: [["e1", "g1"], ["h1", "f1"]] },
-        { text: "Your turn to castle.", quiz: { prompt: "Castle kingside: drag or tap your King two squares to the right, from e1 to g1.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 1", answers: ["e1g1", "e1h1"], success: "Castled! Your King is safe on g1 and the Rook has jumped to f1, ready to join the fight.", hint: "Pick up the King on e1 and move it two squares toward the Rook on h1." } },
+         { text: "Your turn to castle.", quiz: { prompt: "Castle kingside: drag or tap your King two squares to the right, from e1 to g1.", fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 1", answers: ["e1g1"], success: "Castled! Your King is safe on g1 and the Rook has jumped to f1, ready to join the fight.", hint: "Pick up the King on e1 and move it two squares toward the Rook on h1." } },
       ], title: "Opening Principles", body: [
         "Control the center with pawns (e4, d4) and pieces.",
         "Develop knights before bishops, castle early, and don't move the same piece twice without reason.",
@@ -253,8 +253,10 @@ export function findItem(id: string) {
   return ALL_ITEMS.find((i) => i.id === id) ?? null;
 }
 
-/** Chapter N unlocks when chapter N-1 is complete (guests: all open, nothing saved). */
+/** A chapter opens after the prior chapter's items are complete; old chapter markers remain valid. */
 export function chapterUnlocked(ch: Chapter, completed: string[]): boolean {
   if (ch.number === 1) return true;
-  return completed.includes(`chapter-${ch.number - 1}`);
+  if (completed.includes(`chapter-${ch.number - 1}`)) return true;
+  const previous = CHAPTERS.find((candidate) => candidate.number === ch.number - 1);
+  return !!previous && previous.items.every((item) => completed.includes(item.id));
 }

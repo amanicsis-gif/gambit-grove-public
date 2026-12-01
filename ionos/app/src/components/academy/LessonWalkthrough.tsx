@@ -59,6 +59,7 @@ export default function LessonWalkthrough({ lesson, stars, onView, onFinish, onQ
     const token = ++run.current;
     setPlaying(true);
     setFinished(false);
+    let finalPracticePassed = false;
     for (let k = start; k < steps.length; k++) {
       if (token !== run.current) return;
       show(k);
@@ -71,6 +72,7 @@ export default function LessonWalkthrough({ lesson, stars, onView, onFinish, onQ
         setQuizState("waiting");
         const ok = await onQuiz(q, `${lesson.id}:q${k}`);
         if (!ok || token !== run.current) return;
+        if (k === steps.length - 1) finalPracticePassed = true;
         setQuizState("solved");
         const praised = narrateRef.current ? await speakAndWait(q.success, tutor.voice) : false;
         if (token !== run.current) return;
@@ -81,6 +83,10 @@ export default function LessonWalkthrough({ lesson, stars, onView, onFinish, onQ
     }
     if (token !== run.current) return;
     setPlaying(false);
+    if (!steps.at(-1)?.quiz || !finalPracticePassed) {
+      setFinished(false);
+      return;
+    }
     setFinished(true);
     onFinish();
   };
@@ -122,6 +128,7 @@ export default function LessonWalkthrough({ lesson, stars, onView, onFinish, onQ
         </Button>
       </div>
       <div className="mt-3 min-h-[84px]">
+        {!steps.at(-1)?.quiz && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-100" data-testid="missing-final-practice">This lesson is missing its required final practice and cannot be completed.</p>}
         <AnimatePresence mode="wait">
           {idx >= 0 ? (
             <motion.p key={idx} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="rounded-xl bg-white/5 p-3 leading-relaxed text-slate-100" data-testid="walkthrough-step-text">

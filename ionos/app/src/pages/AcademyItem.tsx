@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Chess } from "chess.js";
-import { ArrowLeft, CheckCircle2, Lightbulb, RotateCcw, Swords } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Lightbulb, LockKeyhole, RotateCcw, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import BoardStage from "@/components/chess/BoardStage";
@@ -12,6 +12,7 @@ import { playSound } from "@/lib/audio";
 import { MARK_COLORS, type Arrow } from "@/lib/chessUtil";
 import LessonWalkthrough, { type WalkView } from "@/components/academy/LessonWalkthrough";
 import { useSettings } from "@/lib/settings";
+import { academyItemUnlocked } from "@/lib/academyProgression";
 
 export default function AcademyItem() {
   const { itemId = "" } = useParams();
@@ -32,6 +33,7 @@ function AcademyItemView({ itemId }: { itemId: string }) {
   const [walk, setWalk] = useState<WalkView | null>(null);
   const [quiz, setQuiz] = useState<{ q: LessonQuiz; id: string; tries: number } | null>(null);
   const quizResolve = useRef<((ok: boolean) => void) | null>(null);
+  const completionAwarded = useRef(false);
   
   const startQuiz = (q: LessonQuiz, id: string) =>
     new Promise<boolean>((resolve) => {
@@ -58,11 +60,25 @@ function AcademyItemView({ itemId }: { itemId: string }) {
   const idx = chapter.items.findIndex((i) => i.id === item.id);
   const nextItem = chapter.items[idx + 1] ?? CHAPTERS.find((c) => c.number === chapter.number + 1)?.items[0];
   const alreadyDone = completed.includes(item.id);
+  if (alreadyDone) completionAwarded.current = true;
 
   const markDone = () => {
-    if (!alreadyDone) toast.success("Marked complete");
+    if (alreadyDone || completionAwarded.current) return;
+    completionAwarded.current = true;
     markComplete(item.id);
+    if (item.kind === "lesson") toast.success("Lesson complete — final practice passed.");
   };
+
+  if (!academyItemUnlocked(item.id, completed)) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center" data-testid="academy-item-locked">
+        <LockKeyhole className="mx-auto size-10 text-amber-300" />
+        <h1 className="mt-4 font-heading text-3xl text-white">This scroll is locked</h1>
+        <p className="mt-3 text-slate-300">Pass the previous item's practice to unlock {item.title}.</p>
+        <Link to="/academy" className={buttonVariants({ variant: "outline" }) + " mt-6"} data-testid="locked-back-to-academy">Back to Academy</Link>
+      </div>
+    );
+  }
 
   const puzzle = item.kind === "puzzle" ? (item as Puzzle) : null;
   const onQuizMove = (from: string, to: string, promotion: string) => {
@@ -164,7 +180,7 @@ function AcademyItemView({ itemId }: { itemId: string }) {
 
         {item.kind === "lesson" ? (
           <div className="space-y-4">
-            <LessonWalkthrough lesson={item} stars={stars} onView={setWalk} onQuiz={startQuiz} onQuizCancel={cancelQuiz} onFinish={() => { if (!alreadyDone) markDone(); else toast.success("Walkthrough finished"); }} />
+            <LessonWalkthrough lesson={item} stars={stars} onView={setWalk} onQuiz={startQuiz} onQuizCancel={cancelQuiz} onFinish={markDone} />
             {item.body.map((p, i) => (
               <p key={i} className="leading-relaxed text-slate-300">{p}</p>
             ))}
@@ -174,9 +190,6 @@ function AcademyItemView({ itemId }: { itemId: string }) {
                   <Swords className="size-4" /> {item.practiceLabel}
                 </Button>
               )}
-              <Button onClick={markDone} disabled={alreadyDone} className="bg-amber-400 text-black hover:bg-amber-300" data-testid="complete-lesson-button">
-                <CheckCircle2 className="size-4" /> {alreadyDone ? "Completed" : "Mark lesson complete"}
-              </Button>
             </div>
           </div>
         ) : (
@@ -196,10 +209,13 @@ function AcademyItemView({ itemId }: { itemId: string }) {
           </div>
         )}
 
-        {nextItem && (
+        {nextItem && academyItemUnlocked(nextItem.id, completed) && (
           <Link to={`/academy/${nextItem.id}`} className={buttonVariants({ variant: "secondary" }) + " self-start"} data-testid="next-item-button">
             Next: {nextItem.title} →
           </Link>
+        )}
+        {nextItem && !academyItemUnlocked(nextItem.id, completed) && (
+          <p className="text-sm text-slate-400" data-testid="next-item-locked">Pass this item’s practice to unlock {nextItem.title}.</p>
         )}
       </div>
     </div>
