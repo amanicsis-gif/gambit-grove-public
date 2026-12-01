@@ -1,0 +1,1 @@
+Original Gambit Grove chess-piece illustrations. Distributed under the MIT license used by Gambit Grove. No third-party piece artwork is included in this directory.
